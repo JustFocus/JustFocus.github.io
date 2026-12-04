@@ -1,284 +1,188 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="">
-    <meta name="author" content="">
-    <link rel="shortcut icon" href="assets/ico/favicon.png">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colin McMahon - Software Engineer</title>
+  <meta name="description" content="Colin McMahon - lead software engineer and engineering manager. Mechanical engineer turned software developer.">
+  <meta name="theme-color" content="#05060f">
+  <meta property="og:title" content="Colin McMahon - Software Engineer">
+  <meta property="og:description" content="Lead software engineer and engineering manager.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.colinfmcmahon.com/">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 
-    <title>Colin McMahon - Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link href="assets/css/site.css" rel="stylesheet">
+  <script src="assets/js/cosmos.js" defer></script>
+</head>
+<body>
+  <canvas id="cosmos" aria-hidden="true"></canvas>
 
-    <!-- Bootstrap core CSS -->
-    <link href="assets/css/bootstrap.css" rel="stylesheet">
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="#top" aria-label="Back to top"><img src="assets/img/favicon.svg" alt="" width="28" height="28"><span>CM</span></a>
+    <nav aria-label="Sections">
+      <a href="#about">About</a>
+      <a href="#work">Work</a>
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
 
-    <!-- Custom styles for this template -->
-    <link href="assets/css/main.css" rel="stylesheet">
+  <main id="top">
+    <section class="hero">
+      <div class="hero__inner">
+        <p class="hero__kicker">Mechanical engineer turned software engineer</p>
+        <h1 class="hero__name">Colin McMahon</h1>
+        <p class="hero__role">Lead Software Engineer &amp; Engineering Manager</p>
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="#projects">View projects</a>
+          <a class="btn" href="#contact">Get in touch</a>
+        </div>
+      </div>
+    </section>
 
-	<link rel="stylesheet" href="assets/css/font-awesome.min.css">
-<!-- 
-    <link href='http://fonts.googleapis.com/css?family=Lato:300,400,700,300italic,400italic' rel='stylesheet' type='text/css'>
-    <link href='http://fonts.googleapis.com/css?family=Raleway:400,300,700' rel='stylesheet' type='text/css'> -->
+    <section class="section" id="about">
+      <h2 class="label"><span>01</span> About</h2>
+      <div class="panel">
+        <p class="lede">Hey there! I'm Colin. I have a passion for math, science, problem solving, sports, and games. I'm an engineer to my core. I enjoy creating structure from chaos, building things, and thinking about tough questions.</p>
+        <p>That, combined with an interest in all things digital, led me to a degree in mechanical engineering and then a switch to a career in software development.</p>
+        <dl class="edu">
+          <div>
+            <dt>Mechanical Engineering</dt>
+            <dd>Georgia Institute of Technology</dd>
+            <dd class="date">2008</dd>
+          </div>
+          <div>
+            <dt>Web Developer</dt>
+            <dd>App Academy - coding bootcamp</dd>
+            <dd class="date">2016</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
 
-    <script src="assets/js/jquery.min.js"></script>
-    <script type="text/javascript" src="assets/js/smoothscroll.js"></script>
-    <script src="assets/js/Chart.js"></script>
+    <section class="section" id="work">
+      <h2 class="label"><span>02</span> Work</h2>
+      <ol class="timeline">
+        <li class="panel job">
+          <header>
+            <h3>Lead Software Engineer &amp; Engineering Manager</h3>
+            <p class="org">Goldman Sachs <span class="org__note">- formerly NextCapital, acquired Aug 2022</span></p>
+            <p class="date">Jun 2016 - Present</p>
+          </header>
+          <ul>
+            <li>Led the initiative to write container (Docker) configurations for 15 applications: stakeholder pitch, ROI justification, technical design, project management, phased rollout, developer training, and long-term maintenance. Cut new hire setup time from days to hours.</li>
+            <li>Leveraged containers to automate integration testing. Expanded Jenkins builds from single-app unit test suites to full-stack multi-app integration tests, shifting testing left and expanding coverage.</li>
+            <li>Engineering manager and technical lead for a team of 4 engineers.</li>
+            <li>Wrote and edited technical interview questions and ran interviews for junior and senior developers.</li>
+            <li>Mentored developers through onboarding, development tasks, code review, and company standards and best practices.</li>
+            <li>Managed several intern cohorts: project scoping, technical design, mentorship, and code review.</li>
+            <li>Designed and built integrations with retirement account custodial services, enabling solutions that now serve over 50,000 accounts and more than $5 billion in assets under management.</li>
+            <li>Subject matter expert for several mission-critical services: code review, developer training, documentation, and troubleshooting.</li>
+          </ul>
+        </li>
+        <li class="panel job">
+          <header>
+            <h3>Engineer &amp; IT Manager</h3>
+            <p class="org">VIM Recyclers</p>
+            <p class="date">Jul 2010 - Dec 2015</p>
+          </header>
+          <ul>
+            <li>Project lead on software implementation, adapting company procedures to new technology to maximize employee productivity.</li>
+            <li>Automated monthly accounting reports and delivery with an Excel VBA module using SQL, email, pivot tables, and data recaps.</li>
+            <li>Managed IT budgets ($250k - $500k/year), procedures, documentation, and assets for 50 users across Illinois and Missouri.</li>
+            <li>Designed and built custom equipment to reclaim scrap materials, raising product value from about -$0.10/lb to $0.20/lb.</li>
+          </ul>
+        </li>
+        <li class="panel job">
+          <header>
+            <h3>Project Engineer</h3>
+            <p class="org">Powertech Engineering</p>
+            <p class="date">Aug 2008 - Feb 2010</p>
+          </header>
+          <ul>
+            <li>Integrated multiple design facets into one spreadsheet, minimizing errors, design time, and company costs.</li>
+            <li>Used PLS-CADD to verify land surveys, lay out transmission lines, check conductor sag, and verify plans and profiles.</li>
+          </ul>
+        </li>
+        <li class="panel job">
+          <header>
+            <h3>Research Assistant</h3>
+            <p class="org">Georgia Institute of Technology</p>
+            <p class="date">May 2007 - Aug 2007</p>
+          </header>
+          <ul>
+            <li>Acquired and transcribed traffic data with high precision, enabling researchers to analyze rush hour trends on major Atlanta highways.</li>
+          </ul>
+        </li>
+        <li class="panel job">
+          <header>
+            <h3>Controls Intern</h3>
+            <p class="org">Pratt &amp; Whitney</p>
+            <p class="date">May 2006 - Aug 2006</p>
+          </header>
+          <ul>
+            <li>Wrote and implemented test procedures confirming production rocket engine parts met strict engineering standards, helping the controls team design more efficient future parts.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
 
-    <!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
-    <!--[if lt IE 9]>
-      <script src="assets/js/html5shiv.js"></script>
-      <script src="assets/js/respond.min.js"></script>
-    <![endif]-->
-  </head>
+    <section class="section" id="projects">
+      <h2 class="label"><span>03</span> Projects</h2>
+      <div class="projects">
+        <article class="panel project">
+          <a class="project__shot" href="https://eli5science.app">
+            <img src="assets/img/eli5science.jpg" alt="ELI5Science home page: hard science, explained like you're five" width="1280" height="800" loading="lazy">
+          </a>
+          <h3>ELI5Science</h3>
+          <p>Annotate hard science articles with "explain like I'm five" notes, RapGenius style. A 2016 App Academy capstone, rebuilt in 2026 on a modern stack.</p>
+          <ul class="tags"><li>Rails 8</li><li>React 19</li><li>TypeScript</li></ul>
+          <p class="links"><a href="https://eli5science.app">Live</a><a href="https://github.com/JustFocus/ELI5ience">Source</a></p>
+        </article>
+        <article class="panel project">
+          <a class="project__shot" href="https://www.colinfmcmahon.com/oculusBattle/">
+            <img src="assets/img/oculus-battle.jpg" alt="Oculus Battle map with blue and red eye-shaped bases and neutral bases" width="1280" height="800" loading="lazy">
+          </a>
+          <h3>Oculus Battle</h3>
+          <p>Real-time strategy game: capture bases and wipe out the computer-controlled red team before it overruns the map. Originally a 2016 JavaScript game, rewritten in Rust and compiled to WebAssembly.</p>
+          <ul class="tags"><li>Rust</li><li>WebAssembly</li><li>Game AI</li></ul>
+          <p class="links"><a href="https://www.colinfmcmahon.com/oculusBattle/">Play</a><a href="https://github.com/JustFocus/oculusBattle">Source</a></p>
+        </article>
+        <article class="panel project">
+          <a class="project__shot project__shot--invert" href="https://github.com/JustFocus/MiniRails">
+            <img src="assets/img/RailsLite.png" alt="MiniRails controller code sample" width="1046" height="906" loading="lazy">
+          </a>
+          <h3>MiniRails</h3>
+          <p>An MVC web framework and server inspired by Ruby on Rails, built from scratch on Rack.</p>
+          <ul class="tags"><li>Ruby</li><li>Rack</li><li>MVC</li></ul>
+          <p class="links"><a href="https://github.com/JustFocus/MiniRails">Source</a></p>
+        </article>
+      </div>
+    </section>
 
-	<div id="headerwrap">
-		<div class="container">
-			<div class="row centered">
-				<div class="col-lg-12">
-					<h1>Colin McMahon</h1>
-					<h3>Lead Software Engineer & Engineering Manager | mcmahoncf@gmail.com</h3>
-				</div><!--/.col-lg-12 -->
-			</div><!--/.row -->
-		</div><!--/.container -->
-	</div><!--/.#headerwrap -->
+    <section class="section" id="contact">
+      <h2 class="label"><span>04</span> Contact</h2>
+      <div class="panel contact">
+        <a class="contact__email" href="mailto:mcmahoncf@gmail.com">mcmahoncf@gmail.com</a>
+        <p class="links">
+          <a href="https://www.linkedin.com/in/mcmahoncf">LinkedIn</a>
+          <a href="https://github.com/JustFocus">GitHub</a>
+        </p>
+        <dl class="contact__meta">
+          <div><dt>base</dt><dd>Oak Park, IL</dd></div>
+          <div><dt>phone</dt><dd><a href="tel:+16303271945">(630) 327-1945</a></dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
 
-	<section id="about" name="about"></section>
-	<div id="intro">
-		<div class="container">
-			<div class="row">
-
-				<div class="col-lg-2 col-lg-offset-1">
-					<h5>ABOUT</h5>
-				</div>
-				<div class="col-lg-6">
-					<p>Hey there! I'm Colin. Here's a little bit about me: I have a passion for math, science, problem solving, sports, and games. I’m an engineer to my core. I enjoy creating structure from chaos, building things, and thinking about tough questions. That, combined with an interest in all things digital, has led me to a degree in mechanical engineering and then a switch to a career in software development. </p>
-				</div>
-				<!-- <div class="col-lg-3">
-					<p><a href="#"><i class="icon-file"></i></a> <sm>DOWNLOAD PDF</sm></p>
-				</div> -->
-
-			</div><!--/.row -->
-		</div><!--/.container -->
-	</div><!--/ #intro -->
-
-
-	<section id="resume" name="resume"></section>
-	<!--EDUCATION DESCRIPTION -->
-	<div class="container desc">
-    <br>
-		<div class="row">
-
-				<div class="col-lg-2 col-lg-offset-1">
-					<h5>EDUCATION</h5>
-				</div>
-				<div class="col-lg-6">
-					<p><t>Web Developer</t><br/>
-						AppAcademy <br/>
-						<i>Coding Bootcamp</i>
-					</p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>March 2016</sm><br/>
-					</p>
-				</div>
-
-				<div class="col-lg-6 col-lg-offset-3">
-					<p><t>Mechanical Engineering</t><br/>
-						Georgia Institute of Technology <br/>
-					</p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>August 2008</sm></p>
-				</div>
-
-		</div><!--/.row -->
-		<br>
-		<hr>
-	</div><!--/.container -->
-
-
-	<!--WORK DESCRIPTION -->
-	<div class="container desc">
-		<div class="row">
-
-				<div class="col-lg-2 col-lg-offset-1">
-					<h5>WORK</h5>
-				</div>
-
-				<div class="col-lg-6">
-					<p><t>Lead Software Engineer & Engineering Manager</t><br/>
-						NextCapital <br/>
-					</p>
-					<p>
-						<more>
-							· Lead initiative to write container (Docker) configurations for 15 applications. Project work included internal stakeholder pitch, ROI justification, technical design, project management, phased rollout, developer training, and long-term maintenance. Project reduced new hire setup time from days to hours, and increased developer productivity. <br>
-							· Leveraged containers to automate integration testing. Expanded test builds in Jenkins from single-app unit test suites to full-stack multi-app integration tests, which shifted testing left, eliminated test maintenance time, and expanded test coverage. <br>
-							· Acted as engineering manager and technical lead for a team of 4 engineers. <br>
-							· Contributed to the hiring process by writing and editing technical questions, running technical interviews for junior and senior-level developers. <br>
-							· Mentored several developers. Mentorship included technical onboarding, stack setup, guidance through development tasks, code review, and teaching company code standards and best-practices. <br>
-							· Managed several cohorts of interns. Each cohort required project scoping, technical design, mentorship, and code review. <br>
-							· Designed and wrote features which integrated the platform with retirement account custodial services. The features enabled solutions which now have over 50,000 accounts and more than 5 billion in assets under management. <br>
-							· Subject matter expert (SME) for a number of mission-critical services in the application. SME responsibilities included code review, developer training, documentation, and troubleshooting.
-						</more>
-          			</p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>June 2016 - PRESENT</sm></p>
-				</div>
-
-				<div class="col-lg-6 col-lg-offset-3">
-					<p><t>Engineer & IT Manager</t><br/>
-						VIM Recyclers <br/>
-					</p>
-					<p>
-						<more>
-							· Project lead on software implementation. Adapted existing company procedures to fit new technologies to maximize employee productivity. <br>
-							· Automated monthly accounting reports and delivery process by creating a module in Excel VBA. Code included SQL, email, pivot table, and data recap. <br>
-							· Managed IT budgets ($250k - $500k/year), procedures, documentation, asset acquisition, and asset distribution for 50 users at locations in IL and MO. <br>
-							· Designed and implemented custom equipment to reclaim scrap materials. Resulted in increase in product value from approx. -.10$/lb to approx. .20$/lb.
-						</more>
-          			</p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>JULY 2010 - DECEMBER 2015</sm></p>
-				</div>
-
-				<div class="col-lg-6 col-lg-offset-3">
-					<p><t>Project Engineer</t><br/>
-						Powertech Engineering <br/>
-					</p>
-					<p>
-            <more>
-              · Streamlined the process of writing and compiling project design data, by integrating multiple design facets into one spreadsheet, which minimized errors, time spent on design, and company costs
-              Used PLS-CADD to verify land surveys, layout transmission lines, check conductor sag, and verify plan and profiles of transmission lines
-            </more>
-          </p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>AUGUST 2008 - FEBRUARY 2010</sm></p>
-				</div>
-        <div class="col-lg-6 col-lg-offset-3">
-					<p><t>Research Assistant</t><br/>
-						Georgia Institute of Technology <br/>
-					</p>
-					<p>
-            <more>
-              · Acquired and transcribed traffic data with high precision and accuracy which enabled the researchers to quickly analyze large data sets to determine rush hour traffic trends on major highways in Atlanta.
-            </more>
-          </p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>MAY 2007 - AUGUST 2007</sm></p>
-				</div>
-
-        <div class="col-lg-6 col-lg-offset-3">
-					<p><t>Controls Intern</t><br/>
-						Pratt & Whitney <br/>
-					</p>
-					<p>
-            <more>
-              · Wrote and implemented test procedures to confirm compliance of production rocket engine parts to strict engineering standards, which also allowed the controls team to create more efficient designs for future parts.
-            </more>
-          </p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>MAY 2006 - AUGUST 2006</sm></p>
-				</div>
-		</div><!--/.row -->
-		<br>
-		<hr>
-	</div><!--/.container -->
-
-
-
-	<section id="work" name="work"></section>
-	<!--PORTFOLIO DESCRIPTION -->
-	<div class="container desc">
-    <br>
-		<div class="row">
-				<div class="col-lg-2 col-lg-offset-1">
-					<h5>PORTFOLIO</h5>
-				</div>
-				<div class="col-lg-6">
-					<p><a href='http://www.eli5ience.com'><img class="img-responsive" src="assets/img/eli5ience.png" alt=""></a></p>
-				</div>
-				<div class="col-lg-3">
-					<p>ELI5IENCE</p>
-				<p><more> <a  href='http://www.eli5ience.com'>Live </a>  ·  <a  href='https://github.com/JustFocus/ELI5ience'> GitHub </a> <br>
-           Science focused app for annotating difficult to understand articles. Based on RapGenius. <br/><br/>
-					<sm><i class="icon-tag"></i> Ruby on Rails</sm>
-          <sm><i class="icon-tag"></i> JavaScript</sm>
-          <sm><i class="icon-tag"></i> React.js</sm>
-          <sm><i class="icon-tag"></i> Flux</sm></more>
-				</p>
-				</div>
-
-				<div class="col-lg-6 col-lg-offset-3">
-					<p><a href='https://github.com/JustFocus/oculusBattle'><img class="img-responsive" src="assets/img/OculusBattle.png" alt=""></a></p>
-				</div>
-				<div class="col-lg-3">
-						<p>OCULUS BATTLE</p>
-					<p><more><a  href='http://www.colinfmcmahon.com/oculusBattle/'>Live </a>  ·  <a  href='https://github.com/JustFocus/oculusBattle'> GitHub </a> <br>
-             Browser game with dynamic layout, difficulty, and AI. Units spawned with collision detection, semi-random locations, and velocity vectors to move them to selected target. Mouse click handling uses mouse location to select and deselect bases.<br/><br/>
-						<sm><i class="icon-tag"></i> front-end</sm>
-            <sm><i class="icon-tag"></i> JavaScript</sm></more>
-					</p>
-				</div>
-
-				<div class="col-lg-6 col-lg-offset-3">
-					<p><a href='https://github.com/JustFocus/MiniRails'><img class="img-responsive" src="assets/img/RailsLite.png" alt=""></a></p>
-				</div>
-				<div class="col-lg-3">
-						<p>MINI RAILS</p>
-					<p><more><a  href='https://github.com/JustFocus/MiniRails'>GitHub </a> <br>
-             MiniRails is an MVC framework web server inspired by Ruby on Rails. <br/><br/>
-						<sm><i class="icon-tag"></i> Ruby</sm></more>
-					</p>
-				</div>
-
-		</div><!--/.row -->
-		<br>
-		<br>
-	</div><!--/.container -->
-
-
-
-	<section id="contact" name="contact"></section>
-	<!--FOOTER DESCRIPTION -->
-	<div id="footwrap">
-		<div class="container">
-			<div class="row">
-
-				<div class="col-lg-2 col-lg-offset-1">
-					<h5>CONTACT</h5>
-				</div>
-				<div class="col-lg-6">
-					<p><t>Email</t><br/>
-						mcmahoncf@gmail.com <br/>
-					</p>
-					<p><t>Adress</t><br/>
-						805 N Lombard Ave. <br/>
-						Oak Park, IL 60302 <br/>
-					</p>
-					<p><t>Phone</t><br/>
-						(630) 327 - 1945<br/>
-					</p>
-				</div>
-				<div class="col-lg-3">
-					<p><sm>SOCIAL LINKS</sm></p>
-					<p>
-						<a href="https://www.linkedin.com/in/mcmahoncf"><i class="icon-linkedin"></i></a>
-
-					</p>
-				</div>
-			</div><!--/.row -->
-		</div><!--/.container -->
-	</div><!--/ #footer -->
-
-
-    <!-- Bootstrap core JavaScript
-    ================================================== -->
-    <!-- Placed at the end of the document so the pages load faster -->
-    <script src="assets/js/bootstrap.js"></script>
-  </body>
+  <footer class="footer">
+    <p>&copy; <span id="year">2026</span> Colin McMahon</p>
+    <p>pixel art rendered live in WebGL</p>
+  </footer>
+</body>
 </html>
