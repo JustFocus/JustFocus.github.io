@@ -9,8 +9,8 @@
 //                 sub-pixel part of the scroll so motion is smooth, then depth
 //                 of field, bloom, light shafts, bokeh, vignette and grading.
 //
-// The hero scene (a planet, the sun, and a rocket launching from a ridge with
-// a smoke trail) is attached to the page and scrolls away with the hero; below
+// The hero scene (a planet, the sun, a rocket launching from a ridge with a
+// smoke trail, and a sky crane that delivers the next rocket) is attached to the page and scrolls away with the hero; below
 // it a starfield and nebula sit softly out of focus behind the content.
 (function () {
   "use strict";
@@ -40,9 +40,15 @@ uniform vec2 uPath;       // how far the rocket drifts sideways and climbs over 
 uniform vec2 uSun;        // sun position
 
 const vec3 SPACE = vec3(0.02, 0.045, 0.07);
-const float CYCLE = 26.0;   // seconds per launch loop
+const float CYCLE = 30.0;   // seconds per launch loop
 const float LAUNCH = 2.5;   // ignition to liftoff
 const float ASCENT = 12.0;  // liftoff to out of sight
+const float PITCH = 0.25;   // share of the ascent flown straight up before the rocket pitches over
+const float ARRIVE = 19.0;  // sky crane flies in carrying the next rocket
+const float SETDOWN = 24.0; // rocket touches down on the pad
+const float DEPART = 25.0;  // crane lets go and climbs away
+const float GONE = 28.5;    // crane out of sight
+const float CABLE = 10.0;   // crane cable length, in art pixels
 
 float E;                  // emissive amount of the current pixel
 float PXU;                // one art pixel in uv units
@@ -118,9 +124,26 @@ vec4 planet(vec2 uv){
 // ---------- Rocket ----------
 
 // Rocket progress: k is 0 on the pad and 1 at the end of the ascent.
+// The rocket climbs straight up first, then pitches over and arcs downrange.
 float ascentK(float ph){ return clamp((ph - LAUNCH) / ASCENT, 0.0, 1.3); }
-vec2 rocketPos(float k){ return uPad + vec2(uPath.x * pow(k, 2.6), uPath.y * k * k); }
+float turnK(float k){ return max(k - PITCH, 0.0) / (1.0 - PITCH); }
+vec2 rocketPos(float k){ return uPad + vec2(uPath.x * pow(turnK(k), 2.6), uPath.y * k * k); }
 float rocketScale(float k){ return mix(1.0, 0.35, smoothstep(0.0, 1.0, k)); }
+// Tilt follows the direction of travel, so it stays upright until the turn begins.
+float rocketTilt(float k){ return k > 0.0 ? atan(2.6 * uPath.x * pow(turnK(k), 1.6) / (1.0 - PITCH), 2.0 * uPath.y * k) : 0.0; }
+
+// While being delivered, the rocket hangs under the crane as it glides down
+// from the upper right and eases to a stop on the pad.
+vec2 deliverOffset(float ph){ float u = 1.0 - clamp((ph - ARRIVE) / (SETDOWN - ARRIVE), 0.0, 1.0); return vec2(0.14, 0.9) * u * u * u; }
+
+// Rocket placement at any moment of the loop: xy position, z scale (0 when
+// out of sight), w tilt.
+vec4 rocketState(float ph){
+  if (ph >= ARRIVE) return vec4(uPad + deliverOffset(ph), 1.0, 0.0);
+  float k = ascentK(ph);
+  if (k > 1.25) return vec4(0.0);
+  return vec4(rocketPos(k), rocketScale(k), rocketTilt(k));
+}
 
 // Two-stage launch vehicle in rocket-local pixels (y up from the engine
 // mount, x across). Half-width 2px; ogive fairing on top. Grown by margin m.
@@ -135,20 +158,20 @@ bool inRocket(vec2 q, float m){
 }
 
 vec4 rocket(vec2 uv, float ph){
+  vec4 st = rocketState(ph);
+  if (st.z == 0.0) return vec4(0.0);
   float k = ascentK(ph);
-  if (k > 1.25) return vec4(0.0);
-  vec2 pos = rocketPos(k);
-  float sc = rocketScale(k);
-  vec2 d = (uv - pos) / (PXU * sc);
+  vec2 pos = st.xy;
+  vec2 d = (uv - pos) / (PXU * st.z);
   if (dot(d, d) > 2500.0) return vec4(0.0);
-  float tilt = k > 0.001 ? atan(2.6 * uPath.x * pow(k, 1.6), 2.0 * uPath.y * k) : 0.0;
+  float tilt = st.w;
   float cs = cos(tilt), sn = sin(tilt);
   vec2 q = vec2(cs * d.x - sn * d.y, sn * d.x + cs * d.y);
   float ax = abs(q.x);
 
   // Exhaust plume: white-hot core with shock diamonds, fading to yellow and
   // orange, widening slightly downstream. Mostly steady, with a small flicker.
-  if (ph > 0.6 && q.y < -2.0) {
+  if (ph > 0.6 && ph < ARRIVE && q.y < -2.0) {
     float flick = hash(vec2(floor(uTime * 15.0), 3.0));
     float len = (ph < LAUNCH ? mix(3.0, 12.0, smoothstep(0.6, LAUNCH, ph)) : mix(16.0, 22.0, smoothstep(0.0, 0.6, k))) + flick * 1.5;
     float dist = -2.0 - q.y;
@@ -181,6 +204,58 @@ vec4 rocket(vec2 uv, float ph){
   else if (y == 9.0 || y == 22.0) col *= 0.88;                                         // panel lines
   if (q.y >= 16.0 && q.y <= 17.0 && ax > 2.0) col = vec3(0.3, 0.33, 0.37);             // grid fins
   if (q.y >= 1.0 && q.y < 8.0 && ax > 1.2 && ax <= 2.0 && lit < -0.3) col = vec3(0.22, 0.25, 0.3); // stowed legs
+  return vec4(col, 1.0);
+}
+
+// Sky crane that lowers the next rocket onto the pad, lets go, and climbs
+// away. Local pixels: y up from the bottom of the hull, x across.
+bool inCrane(vec2 q, float m){
+  float ax = abs(q.x);
+  if (q.y >= -m && q.y < 4.0 + m && ax <= (q.y < 1.0 ? 5.0 : 6.0) + m) return true;  // hull, chamfered belly
+  if (q.y >= 4.0 - m && q.y < 6.0 + m && ax <= (q.y < 5.0 ? 3.0 : 2.0) + m) return true; // canopy
+  if (q.y >= 2.0 - m && q.y < 3.0 + m && ax <= 9.0 + m) return true;                  // struts
+  if (q.y >= -m && q.y < 5.0 + m && ax >= 9.0 - m && ax <= 12.0 + m) return true;     // engine pods
+  return false;
+}
+
+vec4 crane(vec2 uv, float ph){
+  if (ph < ARRIVE || ph > GONE) return vec4(0.0);
+  float lift = clamp((ph - DEPART) / (GONE - DEPART), 0.0, 1.0);
+  vec2 pos = uPad + vec2(0.0, (33.0 + CABLE) * PXU) + deliverOffset(ph) + vec2(-0.05, 1.0) * lift * lift;
+  vec2 q = (uv - pos) / PXU;
+  float ax = abs(q.x);
+  if (ax > 14.0 || q.y < -CABLE - 2.0 || q.y > 8.0) return vec4(0.0);
+
+  // Down-firing thrusters under the pods, working harder as it climbs away.
+  float flick = hash(vec2(floor(uTime * 18.0), 5.0));
+  float flen = 2.5 + flick * 1.5 + (ph < DEPART ? 0.5 : 3.0 * smoothstep(0.0, 0.4, lift));
+  if (q.y < 0.0 && q.y > -flen && ax > 9.5 && ax < 11.5) {
+    E = 1.0;
+    return q.y > -1.5 ? vec4(1.0, 0.95, 0.8, 1.0) : vec4(1.0, 0.6, 0.3, 1.0);
+  }
+
+  // Cable and hook; the cable reels in once the rocket is released.
+  float len = CABLE * (1.0 - smoothstep(DEPART, DEPART + 1.2, ph));
+  if (q.y < 0.0 && q.y >= -len && ax < 0.5) return vec4(0.16, 0.18, 0.22, 1.0);
+  if (len > 0.5 && q.y < -len && q.y >= -len - 1.0 && ax < 1.5) return vec4(0.5, 0.52, 0.55, 1.0);
+
+  if (!inCrane(q, 0.0)) return inCrane(q, 1.0) ? vec4(0.02, 0.05, 0.07, 1.0) : vec4(0.0);
+
+  // Industrial amber hull, lit from above and from the sun's side.
+  float y = floor(q.y);
+  float lit = (q.y - 2.5) / 3.0 + q.x * sign(uSun.x - pos.x) / 24.0;
+  vec3 col = lit > 0.35 ? vec3(1.0, 0.84, 0.52) : lit > -0.1 ? vec3(0.9, 0.62, 0.34) : lit > -0.5 ? vec3(0.66, 0.4, 0.3) : vec3(0.38, 0.24, 0.26);
+  if (y == 1.0 && ax < 6.0 && mod(floor(q.x), 2.0) == 0.0) col = vec3(0.16, 0.13, 0.16); // hazard stripe
+  if (ax >= 9.0) col = lit > 0.0 ? vec3(0.42, 0.45, 0.5) : vec3(0.2, 0.22, 0.27);        // engine pods
+  if (y >= 4.0 && ax < 3.0) {                                                         // canopy
+    col = ax < 1.0 && y == 4.0 ? vec3(0.85, 1.0, 1.0) : vec3(0.4, 0.78, 0.88);
+    E = max(E, 0.35);
+  }
+  if (y == 4.0 && ax >= 11.0) {                                                       // nav lights
+    float on = step(0.55, fract(uTime * 1.1 + (q.x > 0.0 ? 0.5 : 0.0)));
+    col = q.x > 0.0 ? mix(vec3(0.1, 0.3, 0.15), vec3(0.4, 1.0, 0.55), on) : mix(vec3(0.3, 0.1, 0.1), vec3(1.0, 0.3, 0.25), on);
+    E = max(E, on);
+  }
   return vec4(col, 1.0);
 }
 
@@ -270,7 +345,9 @@ void main(){
       bool solid = tp.x == 0.0 || tp.x == 3.0 || mod(tp.y, 4.0) == 0.0 || mod(tp.x + tp.y, 4.0) == 0.0;
       if (solid) col = tp.x == 0.0 ? vec3(0.36, 0.5, 0.54) : vec3(0.12, 0.2, 0.25);
     }
-    if (ph < LAUNCH && (tp.y == 23.0 || tp.y == 24.0) && tp.x >= 4.0 && tp.x < 12.0) col = tp.y == 24.0 ? vec3(0.36, 0.48, 0.52) : vec3(0.18, 0.26, 0.3);
+    // Swing arm: retracts just before ignition, swings back once the next rocket is set down.
+    float arm = ph < LAUNCH ? 1.0 - smoothstep(LAUNCH - 1.2, LAUNCH - 0.4, ph) : smoothstep(DEPART + 0.6, DEPART + 1.6, ph);
+    if ((tp.y == 23.0 || tp.y == 24.0) && tp.x >= 4.0 && tp.x < 4.0 + floor(8.0 * arm + 0.5)) col = tp.y == 24.0 ? vec3(0.36, 0.48, 0.52) : vec3(0.18, 0.26, 0.3);
     if ((tp.x == 1.0 || tp.x == 2.0) && tp.y == 36.0) { float on = step(0.5, fract(uTime * 0.8)); col = mix(vec3(0.3, 0.1, 0.1), vec3(1.0, 0.3, 0.25), on); E = on; }
 
     // Engine light washing over the ground during ignition and liftoff.
@@ -284,6 +361,8 @@ void main(){
     if (sm.a > 0.0) col = sm.rgb;
     vec4 rk = rocket(huv, ph);
     if (rk.a > 0.0) col = rk.rgb;
+    vec4 cr = crane(huv, ph);
+    if (cr.a > 0.0) col = cr.rgb;
 
     // Dust motes that catch the light.
     vec2 mp = vec2(px.x, px.y + uScrollPx);
