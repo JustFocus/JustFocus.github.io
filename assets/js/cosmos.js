@@ -9,8 +9,11 @@
 //                 sub-pixel part of the scroll so motion is smooth, then depth
 //                 of field, bloom, light shafts, bokeh, vignette and grading.
 //
-// The hero scene (a planet, the sun, a rocket launching from a ridge with a
-// smoke trail, and a sky crane that delivers the next rocket) is attached to the page and scrolls away with the hero; below
+// The hero scene is a planet, the sun, and small vignettes of past work: a
+// rocket launching from a ridge with a smoke trail and a sky crane that
+// delivers the next one (Pratt & Whitney), transmission lines on the far
+// ridge (Powertech), a scrap baler (VIM Recyclers), and an office tower with a
+// live market board (Goldman Sachs). It is attached to the page and scrolls away with the hero; below
 // it a starfield and nebula sit softly out of focus behind the content.
 (function () {
   "use strict";
@@ -38,6 +41,7 @@ uniform vec4 uScene;      // planet center xy, radius, horizon y (uv units)
 uniform vec2 uPad;        // launch pad x, ground y
 uniform vec2 uPath;       // how far the rocket drifts sideways and climbs over its ascent
 uniform vec2 uSun;        // sun position
+uniform vec2 uSites;      // x of the recycling yard and of the office tower
 
 const vec3 SPACE = vec3(0.02, 0.045, 0.07);
 const float CYCLE = 30.0;   // seconds per launch loop
@@ -298,6 +302,262 @@ vec4 smoke(vec2 uv, float ph){
 float ridgeH(float x, float base, float amp, float freq, float seed){
   return base + amp * fbm(vec2(x * freq + seed, seed));
 }
+float farRidge(float x){ return ridgeH(x, uScene.w - 0.01, 0.1, 2.4, 3.0); }
+float midRidge(float x){ return ridgeH(x, uScene.w - 0.055, 0.08, 4.2, 9.0); }
+// Level the ground at height y between a and b, blending back over a short slope.
+float levelOut(float h, float x, float a, float b, float y){
+  return mix(h, y, smoothstep(a - 0.035, a, x) * smoothstep(b + 0.035, b, x));
+}
+
+// ---------- Transmission line (Powertech) ----------
+
+// Distant lattice pylons along the far ridge, strung with sagging conductors.
+// Kept dim: a silhouette just darker than the sky behind it.
+const float SPAN = 0.3;
+const vec3 PYLON = vec3(0.12, 0.25, 0.29);
+bool inPylon(vec2 q){
+  float ax = abs(q.x), y = floor(q.y);
+  if (q.y < 0.0 || q.y >= 15.0) return false;
+  if (y == 10.0 && ax <= 5.0) return true;                 // lower crossarm
+  if (y == 13.0 && ax <= 4.0) return true;                 // upper crossarm
+  if ((y == 9.0 && abs(ax - 5.0) < 0.5) || (y == 12.0 && abs(ax - 4.0) < 0.5)) return true; // insulators
+  if (y >= 10.0) return ax < 1.0;                          // mast
+  float hw = 3.0 - y * 0.2;                                // tapering legs
+  return ax <= hw && (ax > hw - 1.0 || mod(y, 3.0) == 0.0);
+}
+// 0: nothing, 1: pylon or conductor, 2+: a spark running along the lower
+// conductor, its fractional part how far down the trail this pixel is.
+float powerline(vec2 uv){
+  float k = floor(uv.x / SPAN + 0.5);
+  float bx = k * SPAN;
+  vec2 q = (uv - vec2(bx, farRidge(bx))) / PXU;
+  if (inPylon(q)) return 1.0;
+  // Conductors from each crossarm tip to the same tip on the next pylon.
+  float k0 = floor(uv.x / SPAN);
+  float x0 = k0 * SPAN, x1 = x0 + SPAN;
+  float y0 = farRidge(x0), y1 = farRidge(x1);
+  float s = (uv.x - x0 - 5.0 * PXU) / (SPAN - 10.0 * PXU);
+  if (s < 0.0 || s > 1.0) return 0.0;
+  float base = mix(y0, y1, s) - 6.0 * PXU * 4.0 * s * (1.0 - s);
+  float dy = (uv.y - base) / PXU;
+  if (abs(dy - 10.5) < 0.5) {
+    float behind = (-1.4 + mod(uTime, 13.0) * 0.22 - uv.x) / PXU;  // pixels behind the spark head
+    if (behind >= 0.0 && behind < 5.0) return 2.0 + behind / 5.0;
+    return 1.0;
+  }
+  return abs(dy - 13.5) < 0.5 ? 1.0 : 0.0;
+}
+
+// ---------- Recycling yard (VIM Recyclers) ----------
+
+// A conveyor feeds cans and cardboard into a vertical baler; the ram crushes
+// them into a bale, which is pushed out and rolled into the shed. Local
+// pixels: y up from the ground, x across from the middle of the baler.
+const float BALE_T = 7.0;    // seconds per bale
+const float FEED = 3.8;      // conveyor runs, chamber fills
+const float PRESS = 4.6;     // ram reaches the bottom
+const float RAISE = 5.0;     // ram starts back up
+const float EJECT = 5.7;     // ram is up, bale starts out
+const float OUT = 6.6;       // bale is on the conveyor
+const vec2 BELT_A = vec2(-21.0, 1.0), BELT_B = vec2(-8.0, 17.0);
+
+vec3 scrap(vec2 c, float id){
+  float h = hash(c + vec2(id * 7.13, id * 3.7));
+  return h < 0.42 ? vec3(0.66, 0.5, 0.32) : h < 0.68 ? vec3(0.5, 0.37, 0.25) : h < 0.92 ? vec3(0.74, 0.78, 0.82) : vec3(0.8, 0.32, 0.28);
+}
+
+float ramBottom(float b){
+  return b < FEED ? 16.0 : b < PRESS ? mix(16.0, 7.0, smoothstep(FEED, PRESS, b)) : b < RAISE ? 7.0 : mix(7.0, 16.0, smoothstep(RAISE, EJECT, b));
+}
+
+// Solid parts of the yard, for the outline. Grown by margin m.
+bool inYard(vec2 q, float m, float b){
+  float ax = abs(q.x);
+  if (q.y >= -m && q.y < 15.0 + m && ax <= 7.0 + m) return true;                              // baler body
+  if (q.y >= 15.0 - m && q.y < 27.0 + m && ax >= 5.0 - m && ax <= 7.0 + m) return true;        // frame posts
+  if (q.y >= 25.0 - m && q.y < 27.0 + m && ax <= 7.0 + m) return true;                         // crossbeam
+  if (q.y >= 20.0 - m && q.y < 25.0 + m && ax <= 1.5 + m) return true;                         // cylinder
+  float ry = ramBottom(b);
+  if (q.y >= ry - m && q.y < ry + 1.5 + m && ax < 5.0 + m) return true;                        // ram plate
+  if (q.y >= 15.0 - m && q.y < 19.0 + m && q.x >= -11.0 - m && q.x <= -5.0 + m) return true;  // feed chute
+  if (q.x >= 19.0 - m && q.x <= 33.0 + m && q.y >= -m && q.y < 9.0 + min(q.x - 19.0, 33.0 - q.x) * 0.4 + m) return true; // shed
+  return false;
+}
+
+vec4 yard(vec2 uv, vec2 o){
+  vec2 q = (uv - o) / PXU;
+  if (q.x < -23.0 || q.x > 35.0 || q.y < 0.0 || q.y > 29.0) return vec4(0.0);
+  float cyc = floor(uTime / BALE_T), b = uTime - cyc * BALE_T;
+  vec2 c = floor(q);
+  float ax = abs(q.x);
+  float sun = sign(uSun.x - o.x);
+  float ry = ramBottom(b);
+
+  // Shed: corrugated walls and a rust roof. Bales vanish behind it.
+  float roof = 9.0 + min(q.x - 19.0, 33.0 - q.x) * 0.4;
+  if (q.x >= 19.0 && q.x <= 33.0 && q.y < roof) {
+    if (q.y >= roof - 2.0) return vec4(q.y >= roof - 1.0 ? vec3(0.72, 0.4, 0.32) : vec3(0.5, 0.26, 0.24), 1.0);
+    if (c.x == 19.0 && q.y < 8.0) return vec4(0.05, 0.08, 0.1, 1.0);                    // door in the end wall
+    return vec4(mod(c.x, 2.0) == 0.0 ? vec3(0.36, 0.48, 0.52) : vec3(0.29, 0.4, 0.45), 1.0);
+  }
+
+  // Bales: the newest is pressed in the chamber, the last one rolls into the shed.
+  float e = smoothstep(OUT - 0.9, OUT, b);
+  for (int i = 0; i < 2; i++) {
+    float j = float(i);
+    if (j == 0.0 && b < PRESS) continue;
+    vec2 d = q - vec2(13.0 * (j + e), 0.0);
+    if (abs(d.x) < 5.0 && q.y >= 1.0 && q.y < 7.0) {
+      vec2 bc = floor(d + vec2(5.0, 0.0));
+      if (bc.x == 0.0 || bc.x == 9.0 || c.y == 6.0) return vec4(scrap(bc, cyc - j) * 0.72, 1.0);  // shaded edges
+      if ((j > 0.0 || b > RAISE) && (bc.x == 2.0 || bc.x == 7.0)) return vec4(0.18, 0.19, 0.22, 1.0); // wire straps
+      return vec4(scrap(bc, cyc - j), 1.0);
+    }
+  }
+
+  // Ram plate and its rod, driven by the hydraulic cylinder above.
+  if (q.y >= ry && q.y < ry + 1.5 && ax < 5.0) return vec4(c.y == floor(ry) ? vec3(0.34, 0.37, 0.4) : vec3(0.62, 0.66, 0.7), 1.0);
+  if (q.y >= ry + 1.5 && q.y < 20.0 && ax < 0.5) return vec4(0.85, 0.88, 0.9, 1.0);
+  if (q.y >= 20.0 && q.y < 25.0 && ax <= 1.5) return vec4(q.x * sun > 0.0 ? vec3(0.8, 0.84, 0.86) : vec3(0.48, 0.52, 0.56), 1.0);
+
+  // Loose scrap filling the chamber until the ram packs it down.
+  float fill = b < PRESS ? min(1.0 + 13.0 * clamp(b / FEED, 0.0, 1.0), ry) : 0.0;
+  if (ax < 5.0 && q.y >= 1.0 && q.y < fill) {
+    vec2 sc = c + vec2(0.0, b < FEED ? 0.0 : floor(14.0 - ry));
+    return vec4(hash(sc + cyc) > 0.82 ? vec3(0.08, 0.1, 0.12) : scrap(sc, cyc), 1.0);
+  }
+
+  // Feed chute over the top of the conveyor.
+  if (q.y >= 15.0 && q.y < 19.0 && q.x >= -11.0 && q.x <= -5.0) {
+    return vec4(c.y == 18.0 ? vec3(0.95, 0.78, 0.36) : vec3(0.76, 0.56, 0.26), 1.0);
+  }
+
+  // Baler body: green steel, an open chamber, hazard band, frame and crossbeam.
+  bool frame = (q.y >= 15.0 && q.y < 27.0 && ax >= 5.0 && ax <= 7.0) || (q.y >= 25.0 && q.y < 27.0 && ax <= 7.0);
+  if ((q.y < 15.0 && ax <= 7.0) || frame) {
+    if (!frame && ax < 5.0 && q.y >= 1.0 && q.y < 13.0) return vec4(mod(c.x, 3.0) == 0.0 ? vec3(0.1, 0.15, 0.18) : vec3(0.06, 0.1, 0.13), 1.0); // chamber
+    if (c.y == 13.0 || c.y == 14.0) return vec4(mod(c.x + c.y, 4.0) < 2.0 ? vec3(0.95, 0.78, 0.3) : vec3(0.12, 0.12, 0.14), 1.0); // hazard band
+    float lit = q.x * sun;
+    return vec4(lit > 5.5 ? vec3(0.46, 0.68, 0.62) : lit > -5.5 ? vec3(0.3, 0.5, 0.48) : vec3(0.18, 0.32, 0.34), 1.0);
+  }
+
+  // Outfeed rollers between the baler and the shed.
+  if (c.y == 0.0 && q.x > 7.0 && q.x < 19.0) return vec4(mod(c.x, 3.0) == 0.0 ? vec3(0.5, 0.54, 0.58) : vec3(0.16, 0.19, 0.22), 1.0);
+
+  // Infeed conveyor: belt, legs, and scrap riding up it. It stops while the ram works.
+  vec2 dir = normalize(BELT_B - BELT_A), nrm = vec2(-dir.y, dir.x);
+  vec2 rel = q - BELT_A;
+  float s = dot(rel, dir), n = dot(rel, nrm);
+  float blen = length(BELT_B - BELT_A);
+  float belt = (cyc * FEED + min(b, FEED)) * 5.0;
+  if (s >= 0.0 && s <= blen) {
+    if (n >= 0.0 && n < 3.0) {
+      float k = floor((s - belt) / 5.0);
+      float h = hash(vec2(k, 31.0));
+      float u = s - belt - k * 5.0;
+      if (h > 0.2 && u < (h > 0.6 ? 3.0 : 2.0) && n < (h > 0.6 ? 2.0 : 2.6)) {
+        if (h > 0.6) return vec4(u < 1.0 ? vec3(0.5, 0.37, 0.25) : vec3(0.68, 0.52, 0.34), 1.0);     // cardboard
+        return vec4(h > 0.45 ? vec3(0.82, 0.86, 0.9) : vec3(0.85, 0.34, 0.3), 1.0);                 // cans
+      }
+    }
+    if (n >= -1.8 && n < 0.0) return vec4(n > -0.8 ? vec3(0.3, 0.34, 0.38) : vec3(0.1, 0.12, 0.15), 1.0);
+  }
+  float legTop = BELT_A.y + (q.x - BELT_A.x) * (BELT_B.y - BELT_A.y) / (BELT_B.x - BELT_A.x);
+  if ((c.x == -18.0 || c.x == -13.0) && q.y < legTop - 1.0) return vec4(0.16, 0.2, 0.24, 1.0);
+
+  return inYard(q, 1.0, b) ? vec4(0.02, 0.05, 0.07, 1.0) : vec4(0.0);
+}
+
+// ---------- Office tower (Goldman Sachs) ----------
+
+// Glass tower with lit windows. Its rooftop board alternates between a live
+// candlestick chart and code being typed, and an antenna on the board trades
+// signal pulses with the outside world (APIs and integrations). Local pixels
+// as above, x across from the middle of the tower.
+float price(float n){ return noise(vec2(n * 0.32, 4.0)) * 0.8 + hash(vec2(n, 9.0)) * 0.2; }
+
+vec4 tower(vec2 uv, vec2 o){
+  vec2 q = (uv - o) / PXU;
+  vec2 c = floor(q);
+  if (c.x < -10.0 || c.x > 15.0 || c.y < 0.0 || c.y > 46.0) return vec4(0.0);
+  float lit = c.x * sign(uSun.x - o.x);
+
+  // Antenna on the board, with pulses going out and replies coming back.
+  if (c.x == 6.0 && c.y >= 36.0 && c.y <= 40.0) {
+    if (c.y == 40.0) { float on = step(0.6, fract(uTime * 0.9)); E = on; return vec4(mix(vec3(0.3, 0.45, 0.5), vec3(0.6, 1.0, 0.85), on), 1.0); }
+    return vec4(0.4, 0.46, 0.52, 1.0);
+  }
+  vec2 ad = q - vec2(6.5, 40.5);
+  float ar = length(ad);
+  if (ad.y > -1.0 && abs(ad.y) < abs(ad.x) * 1.2 + 0.5) {
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      float ph2 = fract(uTime * 0.55 + fi * 0.5);
+      float rad = fi == 0.0 ? 1.5 + ph2 * 6.0 : 7.5 - ph2 * 6.0;   // out, then back in
+      float fade = fi == 0.0 ? 1.0 - ph2 : ph2;
+      if (abs(ar - rad) < 0.5 && fade > 0.3) {
+        E = max(E, fade * 0.8);
+        return vec4(fi == 0.0 ? vec3(0.5, 1.0, 0.8) : vec3(0.55, 0.8, 1.0), 1.0);
+      }
+    }
+  }
+
+  // Board: frame, then code or the market. A wipe swaps between them.
+  if (c.x >= -9.0 && c.x <= 8.0 && c.y >= 25.0 && c.y <= 35.0) {
+    if (c.x == -9.0 || c.x == 8.0 || c.y == 25.0 || c.y == 35.0) return vec4(0.3, 0.36, 0.42, 1.0);
+    float row = c.y - 26.0;                    // 0..8
+    float p = c.x + 8.0;                       // 0..15
+    float m = mod(uTime, 15.0);
+    if (m >= 8.0 && p < (m - 8.0) / 0.4 * 16.0 && p >= (m - 14.6) / 0.4 * 16.0) {
+      // Code: syntax-colored lines scroll up as a new one is typed at the bottom.
+      if (mod(row, 2.0) == 0.0) return vec4(0.02, 0.05, 0.07, 1.0);
+      float tline = uTime / 1.1;
+      float ln = floor(tline) + (7.0 - row) * 0.5;          // line number, bottom line newest
+      float indent = floor(hash(vec2(ln, 1.0)) * 3.0) * 2.0;
+      float len = indent + 5.0 + floor(hash(vec2(ln, 2.0)) * 9.0);
+      if (row == 1.0) len = min(len, indent + floor(fract(tline) * 1.6 * (len - indent)));
+      float tp = p - indent;
+      if (row == 1.0 && p == len && fract(uTime * 2.0) < 0.5) { E = 0.8; return vec4(0.85, 0.95, 0.95, 1.0); } // cursor
+      if (tp >= 0.0 && p < len && mod(tp, 4.0) < 3.0) {
+        float tk = hash(vec2(ln, floor(tp / 4.0) + 3.0));
+        E = 0.6;
+        return vec4(tk < 0.3 ? vec3(0.85, 0.55, 1.0) : tk < 0.55 ? vec3(0.5, 0.85, 1.0) : tk < 0.75 ? vec3(0.55, 1.0, 0.6) : vec3(0.82, 0.86, 0.9), 1.0);
+      }
+      return vec4(0.02, 0.05, 0.07, 1.0);
+    }
+    float tick = floor(uTime / 0.4);
+    float col = c.x + 8.0 + tick;              // board column, in scrolling coordinates
+    vec3 bg = (row == 4.0 && mod(c.x, 3.0) == 0.0) ? vec3(0.07, 0.14, 0.16) : vec3(0.02, 0.05, 0.07);
+    if (mod(col, 2.0) == 1.0) {
+      float n = floor(col / 2.0);
+      float live = c.x == 7.0 || (c.x == 6.0 && mod(tick, 2.0) == 0.0) ? (hash(vec2(floor(uTime * 3.0), 2.0)) - 0.5) * 0.25 : 0.0;
+      float op = floor(price(n) * 8.99), cl = floor(clamp(price(n + 1.0) + live, 0.0, 1.0) * 8.99);
+      float lo = min(op, cl), hi = max(op, cl);
+      bool up = cl >= op;
+      vec3 hue = up ? vec3(0.4, 1.0, 0.6) : vec3(1.0, 0.38, 0.36);
+      if (row >= lo && row <= hi) { E = 0.9; return vec4(hue, 1.0); }
+      if ((row == hi + 1.0 && hash(vec2(n, 5.0)) > 0.45) || (row == lo - 1.0 && hash(vec2(n, 6.0)) > 0.55)) { E = 0.5; return vec4(hue * 0.6, 1.0); }
+    }
+    return vec4(bg, 1.0);
+  }
+  if ((c.x == -5.0 || c.x == 4.0) && c.y >= 22.0 && c.y < 25.0) return vec4(0.18, 0.22, 0.27, 1.0); // board legs
+  if (c.y == 22.0 && c.x >= -5.0 && c.x <= 4.0) return vec4(0.26, 0.34, 0.4, 1.0);                   // roof parapet
+
+  if (c.x >= -6.0 && c.x <= 5.0 && c.y < 22.0) {
+    if (c.y < 3.0 && (c.x == -1.0 || c.x == 0.0)) { E = 0.4; return vec4(0.95, 0.82, 0.55, 1.0); } // lobby door
+    bool inner = c.x >= -5.0 && c.x <= 4.0 && c.y >= 3.0 && c.y <= 20.0;
+    if (inner && mod(c.x + 5.0, 3.0) != 0.0 && mod(c.y - 3.0, 3.0) != 2.0) {
+      vec2 w = vec2(floor((c.x + 5.0) / 3.0), floor((c.y - 3.0) / 3.0));
+      float h = hash(w + floor(uTime / 5.0 + hash(w) * 3.0) * 0.37);
+      if (h > 0.55) { E = 0.35; return vec4(h > 0.8 ? vec3(0.6, 0.92, 1.0) : vec3(1.0, 0.86, 0.56), 1.0); }
+      return vec4(0.08, 0.15, 0.22, 1.0);
+    }
+    return vec4(lit > 4.5 ? vec3(0.52, 0.62, 0.68) : lit > -4.5 ? vec3(0.32, 0.42, 0.5) : vec3(0.2, 0.27, 0.34), 1.0);
+  }
+  bool solid = (c.x >= -10.0 && c.x <= 9.0 && c.y >= 24.0 && c.y <= 36.0) || (c.x >= -7.0 && c.x <= 6.0 && c.y <= 23.0);
+  return solid && (c.y <= 36.0) && (c.x == -10.0 || c.x == 9.0 || c.y == 36.0 || ((c.x == -7.0 || c.x == 6.0) && c.y < 23.0) || (c.y == 23.0 && (c.x == -6.0 || c.x == 5.0)))
+    ? vec4(0.02, 0.05, 0.07, 1.0) : vec4(0.0);
+}
 
 void main(){
   vec2 px = floor(gl_FragCoord.xy) - vec2(0.0, 1.0);
@@ -323,19 +583,35 @@ void main(){
     vec4 pl = planet(huv);
     if (pl.a > 0.0) { col = pl.rgb; if (length(huv - uScene.xy) <= uScene.z && E < 0.5) E = 0.0; }
 
-    // Far and mid ridges; the mid ridge flattens out under the launch pad.
+    // Far ridge with its transmission line; the mid ridge levels out under
+    // the launch pad, the recycling yard and the office tower.
     float x = huv.x;
-    float farH = ridgeH(x, horizon - 0.01, 0.1, 2.4, 3.0);
+    float pw = powerline(huv);
+    if (pw >= 2.0) {
+      float f = fract(pw);
+      float flick = 0.75 + 0.25 * hash(vec2(floor(uTime * 20.0), 8.0));
+      col = f < 0.2 ? vec3(1.0, 0.97, 0.8) : mix(vec3(0.55, 0.85, 1.0), PYLON, f);
+      E = (1.0 - f) * flick;
+    } else if (pw > 0.0) { col = PYLON; E = 0.0; }
+    float farH = farRidge(x);
     if (huv.y < farH) {
       col = huv.y > farH - PXU ? vec3(0.3, 0.5, 0.48) : vec3(0.14, 0.27, 0.3);
       E = 0.0;
     }
-    float midH = ridgeH(x, horizon - 0.055, 0.08, 4.2, 9.0);
+    vec2 yardO = vec2(uSites.x, midRidge(uSites.x));
+    vec2 towerO = vec2(uSites.y, midRidge(uSites.y));
+    float midH = midRidge(x);
+    midH = levelOut(midH, x, yardO.x - 22.0 * PXU, yardO.x + 34.0 * PXU, yardO.y);
+    midH = levelOut(midH, x, towerO.x - 8.0 * PXU, towerO.x + 7.0 * PXU, towerO.y);
     midH = mix(midH, uPad.y, smoothstep(0.075, 0.04, abs(x - uPad.x)));
     if (huv.y < midH) {
       col = huv.y > midH - PXU ? vec3(0.22, 0.4, 0.42) : vec3(0.06, 0.13, 0.17);
       E = 0.0;
     }
+    vec4 yd = yard(huv, yardO);
+    if (yd.a > 0.0) col = yd.rgb;
+    vec4 tw = tower(huv, towerO);
+    if (tw.a > 0.0) col = tw.rgb;
 
     // Launch pad slab and lattice tower with a blinking beacon.
     vec2 pp = (huv - uPad) / PXU;
@@ -507,11 +783,16 @@ void main(){
       layout.sun = [cx + 0.27, 0.36];
       layout.pad = [cx - 0.2, -0.215];
       layout.path = [0.3, 0.85];
+      // Recycling yard well left of the pad, but never under the hero buttons.
+      var cta = document.querySelector(".hero__cta > :last-child");
+      var clear = cta ? (cta.getBoundingClientRect().right / cssScale - w / 2 + 28) / h : -Infinity;
+      layout.sites = [Math.min(layout.pad[0] - 63 / h, Math.max(layout.pad[0] - 92 / h, clear)), layout.pad[0] + 110 / h];
     } else {
       layout.planet = [0.08, 0.31, 0.15, 0.13];
       layout.sun = [-0.16, 0.38];
       layout.pad = [-0.1, 0.115];
       layout.path = [0.18, 0.45];
+      layout.sites = [layout.pad[0] + 52 / h, layout.pad[0] - 26 / h];
     }
     kick();
   }
@@ -544,6 +825,7 @@ void main(){
     set(progScene, "uPad", L.pad[0], L.pad[1]);
     set(progScene, "uPath", L.path[0], L.path[1]);
     set(progScene, "uSun", L.sun[0], L.sun[1]);
+    set(progScene, "uSites", L.sites[0], L.sites[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // 2-3. Blur chains at half resolution.
