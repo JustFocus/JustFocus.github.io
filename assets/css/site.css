@@ -348,14 +348,11 @@ p.links { display: flex; gap: 26px; margin: auto 0 0 6px; font: 400 22px/1.2 var
 
 /* ---------- Small screens ---------- */
 
-@media (max-width: 640px) {
-  body { font-size: 16px; }
-  .nav { font-size: 17px; }
-  .nav nav { gap: 18px; }
-  .nav__brand span { display: none; }
-  .nav nav a.is-active::before { left: -12px; margin-top: -4px; border-left-width: 6px; border-top-width: 4px; border-bottom-width: 4px; }
-  /* Hero text sits low so the scene owns the top of the screen. */
-  .hero { align-items: flex-end; padding-bottom: 120px; }
+/* Hero text sits low so the scene owns the top half of the screen; on short
+   screens the hero grows past the fold rather than covering the scene. The
+   aspect ratio matches where cosmos.js switches the scene to its portrait layout. */
+@media (max-width: 640px), (max-aspect-ratio: 105/100) {
+  .hero { align-items: flex-end; padding-top: calc(50vh + 24px); padding-top: calc(50svh + 24px); padding-bottom: 120px; }
   .hero::before {
     content: "";
     position: absolute;
@@ -363,6 +360,14 @@ p.links { display: flex; gap: 26px; margin: auto 0 0 6px; font: 400 22px/1.2 var
     z-index: -1;
     background: linear-gradient(180deg, transparent, rgba(4, 9, 15, 0.65) 30%, rgba(4, 9, 15, 0.8));
   }
+}
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .nav { font-size: 17px; }
+  .nav nav { gap: 18px; }
+  .nav__brand span { display: none; }
+  .nav nav a.is-active::before { left: -12px; margin-top: -4px; border-left-width: 6px; border-top-width: 4px; border-bottom-width: 4px; }
   .job > header { grid-template-columns: 1fr; }
   .job .date { grid-column: 1; grid-row: auto; order: -1; margin: 0 0 6px; }
   .timeline { --gutter: 24px; }
